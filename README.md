@@ -17,6 +17,14 @@ Install the binary in `~/.semrel/plugins/` or anywhere on your `$PATH`.
 
 ## Installation
 
+```sh
+semrel plugin install @semrel/hook-jira
+```
+
+This installs the binary from the registry and records its checksums in
+`.semrel.lock`. See the [plugin documentation] for configuration, prerequisites,
+and dry-run behavior.
+
 ### Binary
 
 ```bash
@@ -87,3 +95,5 @@ attach changelog details so the project release view stays in sync with semrel.
 ## License
 
 Apache-2.0
+
+[plugin documentation]: https://www.semrel.io/plugins/hooks/hook-jira/
