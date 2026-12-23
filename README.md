@@ -57,40 +57,78 @@ plugins:
   - uses: "@semrel/hook-jira"
     phase: release
     args:
-      base_url: "https://jira.example.com"
-      token: "${JIRA_TOKEN}"
-      project: "REL"
-      fix_version_template: "{{ .Version }}"
+      base_url: "https://example.atlassian.net"
+      email: "release-bot@example.com"
+      project_key: "REL"
+      transition_name: "Done"          # optional
+# Provide the API token as the CI secret SEMREL_PLUGIN_API_TOKEN.
 ```
 
 ## Options
 
 Every option can be set as an entry under `args` in `.semrel.yaml`. semrel
-passes each entry to the plugin as the environment variable shown in the table,
-so you can also set that variable directly (for example in your CI environment)
-instead of using `args`.
+passes the `args` to the plugin in the release context of the gRPC call.
+Alternatively, set the environment variable shown in the table in the
+environment semrel runs in (for example a CI secret). `args` take precedence
+over the environment variable.
 
 | Argument | Environment variable | Required | Description | Default |
 | --- | --- | --- | --- | --- |
-| `base_url` | `SEMREL_PLUGIN_BASE_URL` | Required | Base URL of the Jira instance. | None |
-| `token` | `SEMREL_PLUGIN_TOKEN` | Required | Jira API token. | None |
-| `project` | `SEMREL_PLUGIN_PROJECT` | Required | Jira project key. | None |
-| `fix_version_template` | `SEMREL_PLUGIN_FIX_VERSION_TEMPLATE` | Optional | Template used to generate the Jira fix version name. | Built-in template |
+| `base_url` | `SEMREL_PLUGIN_BASE_URL` | Required | Base URL of the Jira instance. Not required in dry-run. | None |
+| `email` | `SEMREL_PLUGIN_EMAIL` | Required | Jira account email used for API authentication. Not required in dry-run. | None |
+| `api_token` | `SEMREL_PLUGIN_API_TOKEN` | Required | Jira API token. Not required in dry-run. | None |
+| `project_key` | `SEMREL_PLUGIN_PROJECT_KEY` | Required | Jira project key the version is created in. Not required in dry-run. | None |
+| `transition_name` | `SEMREL_PLUGIN_TRANSITION_NAME` | Optional | Workflow transition applied to every issue key found in the changelog. | No transition |
 
-## `SEMREL_*` release context used
+## Release context used
 
-| Variable | Description |
+The plugin reads these fields of the release context semrel sends with the
+gRPC call. They are never read from the process environment.
+
+| Field | Description |
 | --- | --- |
-| `SEMREL_VERSION` | Resolved release version for the current run. |
-| `SEMREL_TAG_NAME` | Git tag name semrel will create or publish. |
-| `SEMREL_NEXT_VERSION` | Next version computed by semrel for the release. |
-| `SEMREL_CHANGELOG` | Generated changelog text for the release. |
-| `SEMREL_DRY_RUN` | Whether semrel is running in dry-run mode. |
+| `version` | Resolved release version for the current run. |
+| `tag_name` | Git tag name semrel creates; used when `version` is empty. |
+| `next_version` | Next version computed by semrel; used as the last fallback. |
+| `changelog` | Generated changelog text for the release. |
+| `dry_run` | Whether semrel is running in dry-run mode. |
 
 ## Example behavior
 
-The plugin creates or updates the Jira fix version for the release and can
-attach changelog details so the project release view stays in sync with semrel.
+The plugin creates a Jira version named after the release in the configured
+project, using the changelog as its description, and marks it released. If
+`transition_name` is set, every issue key found in the changelog (for example
+`REL-123`) is moved through that transition. In dry-run mode it prints the
+planned request (with the API token masked) instead of calling Jira.
+
+## Protocol
+
+hook-jira speaks only the semrel gRPC plugin protocol
+([ADR-001](https://github.com/SemRels/semrel/blob/main/docs/adr/ADR-001-grpc-plugin-transport.md),
+hashicorp/go-plugin). It requires a semrel core with gRPC plugin support
+([SemRels/semrel#432](https://github.com/SemRels/semrel/pull/432)). It is a
+`hooks` plugin: semrel calls `OnSuccess` after a successful release; `OnFail`
+is a no-op.
+
+The legacy protocol (release context in `SEMREL_*` environment variables,
+output on stdout, result as exit code) is no longer supported. Running the
+binary directly prints a hint and exits with code 2; `--version` and `--info`
+still work.
+
+## Try it locally
+
+Use `semrel plugin call` to run the plugin like a release would, without
+releasing anything:
+
+```sh
+semrel plugin call @semrel/hook-jira --phase release --version 1.2.3 --dry-run \
+  --arg base_url=https://example.atlassian.net --arg email=bot@example.com --arg project_key=REL \
+  --arg api_token="$JIRA_API_TOKEN"
+```
+
+`--dry-run` prints the payload that would create the Jira version (with the
+token masked) without sending it. Add `--json` to print the full gRPC response,
+including the dry-run summary.
 
 ## License
 

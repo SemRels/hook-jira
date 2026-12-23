@@ -71,7 +71,7 @@ func TestRunSuccess(t *testing.T) {
 		"SEMREL_CHANGELOG":              "fix: PROJ-123\nfeat: PROJ-456",
 	}), &stdout, &stderr)
 
-	if code != 0 || stderr.String() != "plugin_schema_version=1\n" {
+	if code != 0 || stderr.Len() != 0 {
 		t.Fatalf("unexpected result: code=%d stderr=%q", code, stderr.String())
 	}
 	if fake.createdProject != "PROJ" || fake.createdVersion != "v1.2.3" || fake.releasedID != "42" {
@@ -108,9 +108,6 @@ func TestRunDryRun(t *testing.T) {
 	}
 	if strings.Contains(stdout.String(), secretToken) || strings.Contains(stderr.String(), secretToken) {
 		t.Fatalf("secret leaked in output: stdout=%q stderr=%q", stdout.String(), stderr.String())
-	}
-	if !strings.HasPrefix(stderr.String(), "plugin_schema_version=1\n") {
-		t.Fatalf("missing schema version header: %q", stderr.String())
 	}
 	if !strings.Contains(stderr.String(), "[dry-run] hook-jira: would create and release version v1.2.3 in project PROJ at https://jira.example.com (token=***)") {
 		t.Fatalf("unexpected stderr: %q", stderr.String())
