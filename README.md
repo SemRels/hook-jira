@@ -105,8 +105,7 @@ planned request (with the API token masked) instead of calling Jira.
 
 hook-jira speaks only the semrel gRPC plugin protocol
 ([ADR-001](https://github.com/SemRels/semrel/blob/main/docs/adr/ADR-001-grpc-plugin-transport.md),
-hashicorp/go-plugin). It requires a semrel core with gRPC plugin support
-([SemRels/semrel#432](https://github.com/SemRels/semrel/pull/432)). It is a
+hashicorp/go-plugin). It requires semrel 0.33.0 or later. It is a
 `hooks` plugin: semrel calls `OnSuccess` after a successful release; `OnFail`
 is a no-op.
 
